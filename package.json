@@ -19,7 +19,7 @@
   "author": "xiyuesaves",
   "repository": {
     "type": "git",
-    "url": "https://github.com/4o4E/lite-tools/tree/compat/qq-9.9.36"
+    "url": "https://github.com/4o4E/lite-tools.git"
   },
   "license": "AGPL-3.0-only",
   "main": "./dist/main/index.js",

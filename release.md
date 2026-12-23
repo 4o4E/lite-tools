@@ -165,7 +165,7 @@ Review 验证：`node --test tests/configPersistence.test.cjs tests/nativeFavori
 - 菜单异步挂载绑定当次消息和会话，快速切换目标不会复用上一条消息；菜单单击执行，双击选项仅影响悬浮按钮。
 - 关闭时间和防撤回时，悬浮复读仍可独立使用。
 - 保留昵称点击原生 `@`、昵称后时间及当前 QQ 的消息组件发现兼容，未迁移或清空用户配置。
-- 插件仓库信息指向 `4o4E/lite-tools` 的 `compat/qq-9.9.36`；alpha 构建使用包版本号，不要求本地版本 tag。
+- 插件仓库信息指向 `4o4E/lite-tools` 的 `main`；alpha 构建使用包版本号，不要求本地版本 tag。
 
 ## 验证记录
 

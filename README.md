@@ -4,7 +4,7 @@ LiteLoaderQQNT / QwQNT 插件 - 轻量工具箱
 
 轻量 · 优雅 · 高效
 
-本兼容分支：[`4o4E/lite-tools` 的 `compat/qq-9.9.36`](https://github.com/4o4E/lite-tools/tree/compat/qq-9.9.36)，上游为 [`xiyuesaves/lite-tools`](https://github.com/xiyuesaves/lite-tools)。
+[`4o4E/lite-tools` 的 `main` 分支](https://github.com/4o4E/lite-tools/tree/main) 适配 QQ 9.9.36。旧版保留在 [`archive/v4`](https://github.com/4o4E/lite-tools/tree/archive/v4)，上游为 [`xiyuesaves/lite-tools`](https://github.com/xiyuesaves/lite-tools)。
 
 > [!CAUTION]
 > 不要在国内平台宣传该插件。
@@ -43,7 +43,7 @@ LiteLoaderQQNT / QwQNT 插件 - 轻量工具箱
 ### 手动构建
 
 ```bash
-git clone --branch compat/qq-9.9.36 https://github.com/4o4E/lite-tools.git
+git clone https://github.com/4o4E/lite-tools.git
 cd lite-tools
 pnpm install
 pnpm run build:alpha
