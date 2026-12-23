@@ -18,7 +18,7 @@ import { setupRepeatMenu } from "./repeatMenu";
 import { setupCopyToInputMenu } from "./copyToInputMenu";
 import { setupReactionEmojiExtension } from "./reactionEmojiExtension";
 import { bindUserNameAt } from "./nameAt";
-import { setupNudgeDoubleClick } from "./nudgeDoubleClick";
+import { setupAvatarDoubleClick } from "./avatar";
 import { setupNudgeMenu } from "./nudgeMenu";
 import { chatObserverManager } from "./chatObserverManager";
 
@@ -92,7 +92,7 @@ async function setupHandleMessages() {
   const clearRepeatMenu = setupRepeatMenu(getMessageRecord);
   const clearCopyMenu = setupCopyToInputMenu(getMessageRecord);
   setupReactionEmojiExtension();
-  setupNudgeDoubleClick(getMessageRecord);
+  setupAvatarDoubleClick(getMessageRecord);
   setupNudgeMenu(getMessageRecord);
   const messageConfigChanged = createComparator(configStore.value.message);
 

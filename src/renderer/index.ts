@@ -2,6 +2,7 @@ import { getHash } from "@/renderer/utils/getHash";
 import { createLogger } from "@/renderer/utils/createLogger";
 import { styleManager } from "@/renderer/modules/styleManager";
 import { toastManager } from "@/renderer/modules/toastManager";
+import { setupMainWindow } from "@/renderer/modules/mainWindow";
 
 // pages
 import { setupHideMoreGroups } from "@/renderer/modules/hideMoreGroups";
@@ -18,6 +19,7 @@ export async function main() {
   const hash = await getHash();
   log("hash Update", hash);
   if (typeof hash === "string" && hash.startsWith("#/main/")) {
+    void setupMainWindow();
     await setupHideMoreGroups();
   }
   switch (hash) {

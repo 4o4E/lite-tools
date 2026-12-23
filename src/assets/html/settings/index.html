@@ -40,6 +40,36 @@
       <hr class="horizontal-dividing-line" />
       <li class="vertical-list-item">
         <div>
+          <h2>Esc 保留主窗口</h2>
+          <span class="secondary-text">按 Esc 时保留 QQ 主窗口，仍可收起菜单、关闭子窗口</span>
+        </div>
+        <div class="q-switch" data-config="interface.keepMainWindowOnEsc">
+          <span class="q-switch__handle"></span>
+        </div>
+      </li>
+      <hr class="horizontal-dividing-line" />
+      <li class="vertical-list-item">
+        <div>
+          <h2>禁止拖出会话开新窗口</h2>
+          <span class="secondary-text">拖动左侧会话时不弹出独立窗口，仍可拖入文件</span>
+        </div>
+        <div class="q-switch" data-config="interface.preventChatDragOut">
+          <span class="q-switch__handle"></span>
+        </div>
+      </li>
+      <hr class="horizontal-dividing-line" />
+      <li class="vertical-list-item">
+        <div>
+          <h2>禁止双击会话开新窗口</h2>
+          <span class="secondary-text">双击左侧会话时留在主窗口，仍可右键打开独立聊天窗口</span>
+        </div>
+        <div class="q-switch" data-config="interface.preventChatDoubleClickWindow">
+          <span class="q-switch__handle"></span>
+        </div>
+      </li>
+      <hr class="horizontal-dividing-line" />
+      <li class="vertical-list-item">
+        <div>
           <h2>限制消息选择范围</h2>
           <span class="secondary-text">仅阻止左键拖拽；在消息文字上拖选时限制在同一条消息内，复制不会带上多条消息；中键和前后侧键保留 QQ 原生行为</span>
         </div>
@@ -194,8 +224,18 @@
       <hr class="horizontal-dividing-line" />
       <li class="vertical-list-item">
         <div>
+          <h2>双击头像打开私聊</h2>
+          <span class="secondary-text">双击群消息头像，在已有主窗口打开私聊。关闭后恢复 QQ 原生双击行为，可能触发戳一戳</span>
+        </div>
+        <div class="q-switch" data-config="message.doubleClickAvatarChat">
+          <span class="q-switch__handle"></span>
+        </div>
+      </li>
+      <hr class="horizontal-dividing-line" />
+      <li class="vertical-list-item">
+        <div>
           <h2>原生接口戳一戳（Windows）</h2>
-          <span class="secondary-text">接管聊天消息头像双击和右键“戳一戳”，直接请求 QQ 内核；权限、次数和服务端频控仍生效，开关立即生效</span>
+          <span class="secondary-text">仅对头像右键菜单的“戳一戳”使用 QQ 内核接口，权限、次数和服务端频控仍生效</span>
         </div>
         <div class="q-switch" data-config="message.nativeNudge">
           <span class="q-switch__handle"></span>

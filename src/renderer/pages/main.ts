@@ -13,6 +13,8 @@ import { setupLocalStickers } from "@/renderer/modules/localStickers";
 import { editorManager } from "@/renderer/modules/editorManager";
 import { setupMenuHighlight } from "@/renderer/modules/menuHighlight";
 import { initNativeStickerEnhancer } from "@/renderer/modules/nativeStickerEnhancer";
+import { openPrivateChat } from "@/renderer/modules/mainWindow";
+import { privateChatChannel } from "@/common/privateChat";
 
 const log = createLogger("main");
 
@@ -140,6 +142,10 @@ function updateBottomSideBar(config: Config) {
 
 function setupIpcToBroadcast() {
   lite_tools.onBroadcast((channelName, payload) => {
+    if (channelName === privateChatChannel) {
+      void openPrivateChat(payload);
+      return;
+    }
     const broadcast = new BroadcastChannel(channelName);
     broadcast.postMessage(payload);
     broadcast.close();

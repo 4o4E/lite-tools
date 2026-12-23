@@ -2,6 +2,7 @@ import { ipcMain, dialog, BrowserWindow, shell } from "electron";
 import fsPromises from "node:fs/promises";
 import path from "node:path";
 import { mainWindow } from "@/main/utils/windowTracker";
+import { privateChatChannel } from "@/common/privateChat";
 
 function setupIpcMain() {
   // 返回窗口id
@@ -11,6 +12,7 @@ function setupIpcMain() {
   // 使用主进程广播
   ipcMain.on("lite_tools.broadcast", (event, channelName, payload) => {
     if (mainWindow && mainWindow?.webContents?.send) {
+      if (channelName === privateChatChannel) mainWindow.show();
       mainWindow.webContents.send("lite_tools.broadcast", channelName, payload);
     }
   });

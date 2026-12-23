@@ -2,6 +2,7 @@ import { aioStore } from "@/renderer/modules/aioStore";
 import { configStore } from "@/renderer/modules/configStore";
 import { toastManager } from "@/renderer/modules/toastManager";
 
+import { getMessageAvatar } from "./avatar";
 import type { GetMessageRecord } from "./insertRepeatBtn";
 import type { MessageElement } from "./type";
 
@@ -16,19 +17,12 @@ interface NudgeContext {
 }
 
 function createNudgeContext(target: EventTarget | null, getMessageRecord: GetMessageRecord): NudgeContext | null {
-  if (!configStore.value.message.nativeNudge || !(target instanceof Element)) return null;
-  const surface = target.closest<HTMLElement>(".avatar-span,.message-container__avatar");
-  const avatar = surface?.closest<HTMLElement>(".avatar-span") ?? surface;
-  if (
-    !avatar ||
-    (avatar.classList.contains("avatar-span") && !avatar.querySelector(".message-container__avatar")) ||
-    avatar.closest(".message-content__wrapper")
-  ) {
-    return null;
-  }
-  const row = avatar?.closest<HTMLElement>(".ml-item");
+  if (!configStore.value.message.nativeNudge) return null;
+  const avatar = getMessageAvatar(target);
+  if (!avatar) return null;
+  const row = avatar.closest<HTMLElement>(".ml-item");
   const messageEl = row?.querySelector<MessageElement>(".message");
-  if (!avatar || !row?.closest(".chat-msg-area__vlist") || !messageEl) return null;
+  if (!row || !messageEl) return null;
   const record = getMessageRecord(messageEl);
   const peer = aioStore.getPeer();
   const anonymous: unknown = record?.anonymousExtInfo;

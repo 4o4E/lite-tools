@@ -49,6 +49,9 @@
   },
   "interface": {
     "goBackMainList": false,
+    "keepMainWindowOnEsc": true,
+    "preventChatDragOut": true,
+    "preventChatDoubleClickWindow": true,
     "imageViewerOptimization": false,
     "imageViewerZoom": false,
     "deleteBubbleSkin": false,
@@ -81,6 +84,7 @@
     "largPicFileToPicMsg": false,
     "removeReplyAt": false,
     "clickNameAt": true,
+    "doubleClickAvatarChat": true,
     "nativeNudge": false,
     "copyToChatInput": {
       "enabled": false
