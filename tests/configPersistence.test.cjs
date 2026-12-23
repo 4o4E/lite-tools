@@ -82,6 +82,32 @@ function backups(file) {
 }
 const accountFile = (directory, uid = "u_test") => path.join(directory, "configs", `${uid}.json`);
 
+test("旧账号合并窗口和头像选项，单独关闭后重启保留选择和右键戳一戳设置", async (t) => {
+  const f = await fixture(t);
+  put(accountFile(f.configDir), { interface: { preventSelect: true }, message: { nativeNudge: true } });
+  f.configManager.setup("u_test");
+  const config = structuredClone(f.configManager.value);
+  assert.equal(config.interface.keepMainWindowOnEsc, true);
+  assert.equal(config.interface.preventChatDragOut, true);
+  assert.equal(config.interface.preventChatDoubleClickWindow, true);
+  assert.equal(config.message.doubleClickAvatarChat, true);
+
+  config.interface.keepMainWindowOnEsc = false;
+  config.interface.preventChatDoubleClickWindow = false;
+  config.message.doubleClickAvatarChat = false;
+  f.configManager.updateConfig(config, "user");
+
+  const restarted = f.load();
+  restarted.configManager.setup("u_test");
+  const saved = restarted.configManager.value;
+  assert.equal(saved.interface.keepMainWindowOnEsc, false);
+  assert.equal(saved.interface.preventChatDoubleClickWindow, false);
+  assert.equal(saved.interface.preventChatDragOut, true);
+  assert.equal(saved.interface.preventSelect, true);
+  assert.equal(saved.message.doubleClickAvatarChat, false);
+  assert.equal(saved.message.nativeNudge, true);
+});
+
 // The reported failure: portable directory moved, while the newest settings were saved to the fallback.
 test("migrates the newer fallback, preserves both originals, and survives another directory move", async (t) => {
   const f = await fixture(t);
