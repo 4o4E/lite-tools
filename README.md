@@ -6,6 +6,8 @@ LiteLoaderQQNT / QwQNT 插件 - 轻量工具箱
 
 [`4o4E/lite-tools` 的 `main` 分支](https://github.com/4o4E/lite-tools/tree/main) 适配 QQ 9.9.36。旧版保留在 [`archive/v4`](https://github.com/4o4E/lite-tools/tree/archive/v4)，上游为 [`xiyuesaves/lite-tools`](https://github.com/xiyuesaves/lite-tools)。
 
+[与上游 v5 的差异列表](./FORK_DIFF.md) · 同步基线、已合入修复、独有功能和构建差异
+
 > [!CAUTION]
 > 不要在国内平台宣传该插件。
 > 不要在 QQ 官方群聊发送任何能明显看出你使用了第三方插件的截图。
@@ -49,7 +51,7 @@ pnpm install
 pnpm run build:alpha
 ```
 
-`build:alpha` 使用 `package.json` 中的版本号，无需为本地兼容构建创建 Git tag。正式版本的 `build` 仍要求当前提交有版本 tag。
+`build:alpha` 使用 `package.json` 中的版本号，无需 Git tag 即可生成压缩包。它和 `build` 都生成压缩后的代码，设置页显示实际版本和构建日期。`build` 使用当前提交的版本 tag；`pnpm run dev` 才会监听源码变化并持续重新构建。
 
 ## 使用说明
 
