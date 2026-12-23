@@ -1,133 +1,106 @@
+export class WaitTimeoutError extends Error {}
+
 type Waiter = {
-  selector?: string | null;
-  element?: HTMLElement | null;
-  resolve: (result: any) => void;
-  reject?: (err: Error) => void;
+  check: () => boolean;
+  reject: (error: unknown) => void;
   timeoutId?: number;
-  propPath?: string; // 可选，等待实例属性
+  poll: boolean;
 };
 
-const waiters: Waiter[] = [];
-let observer: MutationObserver | null = null;
+const waiters = new Set<Waiter>();
+let observer: MutationObserver | undefined;
+let pollId: number | undefined;
 
-function getByPath(obj: any, path: string): any {
-  if (!obj || !path) return undefined;
-  const segments = path
-    .replace(/\[(\w+)\]/g, ".$1")
-    .split(".")
-    .filter(Boolean);
-  return segments.reduce((acc, key) => (acc ? acc[key] : undefined), obj);
-}
-
-function ensureObserver() {
-  if (!observer) {
-    observer = new MutationObserver(() => {
-      for (let i = waiters.length - 1; i >= 0; i--) {
-        const waiter = waiters[i];
-        const element = waiter.element || document.querySelector<HTMLElement>(waiter.selector!);
-
-        if (element) {
-          if (waiter.propPath) {
-            const vueInstances = element.__VUE__;
-            if (vueInstances?.length) {
-              for (const instance of new Set(vueInstances)) {
-                const value = getByPath(instance, waiter.propPath);
-                if (value !== undefined) {
-                  waiters.splice(i, 1);
-                  if (waiter.timeoutId) clearTimeout(waiter.timeoutId);
-                  waiter.resolve({ element, instance, value });
-                  break;
-                }
-              }
-            }
-          } else {
-            // 仅等待元素出现
-            waiters.splice(i, 1);
-            if (waiter.timeoutId) clearTimeout(waiter.timeoutId);
-            waiter.resolve(element);
-          }
-        }
-      }
-
-      if (waiters.length === 0 && observer) {
-        observer.disconnect();
-        observer = null;
-      }
-    });
-
-    observer.observe(document.body, { childList: true, subtree: true });
+function remove(waiter: Waiter) {
+  waiters.delete(waiter);
+  window.clearTimeout(waiter.timeoutId);
+  if (!waiters.size) {
+    observer?.disconnect();
+    observer = undefined;
   }
 }
 
-/**
- * 等待元素出现
- */
-function waitForElement(selector: string, timeout?: number): Promise<HTMLElement> {
-  return new Promise((resolve, reject) => {
-    const el = document.querySelector<HTMLElement>(selector);
-    if (el) return resolve(el);
-
-    const waiter: Waiter = { selector, resolve, reject };
-    if (timeout !== undefined) {
-      waiter.timeoutId = window.setTimeout(() => {
-        const index = waiters.indexOf(waiter);
-        if (index !== -1) waiters.splice(index, 1);
-        reject?.(new Error(`waitForElement timeout: ${selector}`));
-        if (waiters.length === 0 && observer) {
-          observer.disconnect();
-          observer = null;
-        }
-      }, timeout);
+function checkWaiters(pollOnly = false) {
+  let needsPoll = false;
+  for (const waiter of waiters) {
+    if (pollOnly && !waiter.poll) continue;
+    try {
+      if (waiter.check()) remove(waiter);
+      else if (waiter.poll) needsPoll = true;
+    } catch (error) {
+      remove(waiter);
+      waiter.reject(error);
     }
-
-    waiters.push(waiter);
-    ensureObserver();
-  });
+  }
+  updatePolling(needsPoll);
 }
 
-/**
- * 等待 Vue 实例指定属性出现
- */
-function waitForInstance(
-  elOrSelector: string | HTMLElement,
+// Vue 赋值不会触发 DOM 变化。只有节点已出现、属性尚未就绪时才轮询。
+function updatePolling(needed: boolean) {
+  if (needed && pollId === undefined) {
+    pollId = window.setInterval(() => checkWaiters(true), 100);
+  } else if (!needed && pollId !== undefined) {
+    window.clearInterval(pollId);
+    pollId = undefined;
+  }
+}
+
+async function waitFor<T>(
+  target: string | HTMLElement,
+  read: (element: HTMLElement) => T | undefined,
+  timeout: number | undefined,
+  description: string,
+): Promise<T> {
+  const { promise, resolve, reject } = Promise.withResolvers<T>();
+  const waiter: Waiter = {
+    reject,
+    poll: false,
+    check() {
+      // 按选择器等待时，QQ 可能已用新节点替换了原节点。
+      const element = typeof target === "string" ? document.querySelector<HTMLElement>(target) : target;
+      this.poll = !!element;
+      if (!element) return false;
+      const result = read(element);
+      if (result === undefined) return false;
+      resolve(result);
+      return true;
+    },
+  };
+  if (waiter.check()) return promise;
+  if (!observer) {
+    const next = new MutationObserver(() => checkWaiters());
+    next.observe(document, { childList: true, subtree: true, attributes: true });
+    observer = next;
+  }
+  waiters.add(waiter);
+  if (waiter.poll) updatePolling(true);
+  if (timeout !== undefined) {
+    waiter.timeoutId = window.setTimeout(() => {
+      remove(waiter);
+      if (waiter.poll) updatePolling(Array.from(waiters).some((item) => item.poll));
+      reject(new WaitTimeoutError(description));
+    }, timeout);
+  }
+  return promise;
+}
+
+export function waitForElement(selector: string, timeout?: number): Promise<HTMLElement> {
+  return waitFor(selector, (element) => element, timeout, `waitForElement timeout: ${selector}`);
+}
+
+export function waitForInstance(
+  target: string | HTMLElement,
   propPath: string,
-  timeout?: number
-): Promise<{ element: HTMLElement; instance: any; value: any }> {
-  return new Promise((resolve, reject) => {
-    const element =
-      typeof elOrSelector === "string" ? document.querySelector<HTMLElement>(elOrSelector)! : elOrSelector;
-    if (element) {
-      const vueInstances = element.__VUE__;
-      if (vueInstances?.length) {
-        for (const instance of new Set(vueInstances)) {
-          const value = getByPath(instance, propPath);
-          if (value !== undefined) return resolve({ element, instance, value });
-        }
-      }
+  timeout?: number,
+) {
+  const keys = propPath.replace(/\[(\w+)\]/g, ".$1").split(".").filter(Boolean);
+  return waitFor(target, (element) => {
+    if (!element.__VUE__) return;
+    for (const instance of element.__VUE__) {
+      if (instance.isUnmounted) continue;
+      let value = instance;
+      for (const key of keys) value = value?.[key];
+      if (value !== undefined) return { element, instance, value };
     }
-    const selector = typeof elOrSelector === "string" ? elOrSelector : null;
-    const waiter: Waiter = {
-      element,
-      selector,
-      propPath,
-      resolve,
-      reject,
-    };
-    if (timeout !== undefined) {
-      waiter.timeoutId = window.setTimeout(() => {
-        const index = waiters.indexOf(waiter);
-        if (index !== -1) waiters.splice(index, 1);
-        reject?.(new Error(`waitForInstance timeout: ${propPath}`));
-        if (waiters.length === 0 && observer) {
-          observer.disconnect();
-          observer = null;
-        }
-      }, timeout);
-    }
-
-    waiters.push(waiter);
-    ensureObserver();
-  });
+  }, timeout, `waitForInstance timeout: ${propPath}`);
 }
-
-export { waitForElement, waitForInstance };

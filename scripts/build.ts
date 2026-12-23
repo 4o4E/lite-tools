@@ -55,7 +55,6 @@ const baseConfig: BuildOptions = {
   assetNames: "assets/[name]-[hash]",
   define: {
     __DEV__: isDev.toString(),
-    __ALPHA__: isAlpha.toString(),
     __VERSION__: `"${packageJson.version}"`,
     __BUILD_DATE__: `"${new Date().toLocaleDateString("zh-CN", { hour12: false })}"`,
   },

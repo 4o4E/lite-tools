@@ -23,19 +23,10 @@ class WallpaperManager {
 
     await configStore.ready;
 
-    if (configStore.value.interface.wallpaper.enabled) {
-      this.updateWallpaperEffects();
-      styleManager.inject("wallpaper");
-      document.body.classList.add("lt-wallpaper");
-    }
-
     ({ container: this.container, wallpaper: this.wallpaper } = this.createContainer());
-
     this.bindEvents();
-
-    this.updateVisibility();
-
     this.isReady = true;
+    await this.updateVisibility();
   }
 
   private createContainer() {
@@ -52,18 +43,19 @@ class WallpaperManager {
     lite_tools.onWallpaperChanged((data) => {
       this.updateWallpaper(data);
     });
-    configStore.onChange(() => {
-      this.updateWallpaperEffects();
-      this.updateVisibility();
-    });
+    configStore.onChange(() => void this.updateVisibility());
   }
 
-  private updateVisibility() {
-    if (!this.wallpaper) return;
-
-    const isEnabled = configStore.value.interface.wallpaper.enabled;
-    if (isEnabled) {
-      styleManager.inject("wallpaper");
+  private async updateVisibility() {
+    if (configStore.value.interface.wallpaper.enabled) {
+      try {
+        await styleManager.inject("wallpaper");
+      } catch (error) {
+        if (!(error instanceof DOMException && error.name === "AbortError")) console.error(error);
+        return;
+      }
+      if (!configStore.value.interface.wallpaper.enabled) return;
+      this.updateWallpaperEffects();
       document.body.classList.add("lt-wallpaper");
       lite_tools.getWallpaperData();
     } else {
@@ -163,13 +155,12 @@ class WallpaperManager {
     );
     document.body.classList.toggle("lt-wallpaper-blur-group-box", configStore.value.interface.wallpaper.blur.groupBox);
 
-    const opacity = parseInt(configStore.value.interface.wallpaper.opacity);
+    const { opacity, containerOpacity } = configStore.value.interface.wallpaper;
     document.documentElement.style.setProperty(
       "--lt-wallpaper-opacity",
       String((Number.isNaN(opacity) ? 50 : opacity) / 100)
     );
 
-    const containerOpacity = parseInt(configStore.value.interface.wallpaper.containerOpacity);
     document.documentElement.style.setProperty(
       "--lt-wallpaper-container-opacity",
       String((Number.isNaN(containerOpacity) ? 50 : containerOpacity) / 100)

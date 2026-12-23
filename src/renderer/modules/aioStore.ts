@@ -1,37 +1,20 @@
 import { createLogger } from "@/renderer/utils/createLogger";
-import { waitForInstance } from "@/renderer/utils/domWaitFor";
+import { waitForElement, waitForInstance, WaitTimeoutError } from "@/renderer/utils/domWaitFor";
+import { updateComponentList } from "@/renderer/utils/updateComponentList";
 
 const log = createLogger("captureAIO");
 
-enum InitStatus {
-  Uninitialized,
-  Initializing,
-  Initialized,
-}
-
 class AioStore {
   private listeners: Set<Function> = new Set();
-  private readyPromise: Promise<void>;
-  private resolveReady: () => void;
+  private readyPromise?: Promise<void>;
   private curAioData: any;
-  private status = InitStatus.Uninitialized;
-
-  constructor() {
-    const { resolve, promise } = Promise.withResolvers<void>();
-    this.readyPromise = promise;
-    this.resolveReady = resolve;
-  }
 
   get value() {
     return this.curAioData;
   }
 
   get ready() {
-    if (this.status === InitStatus.Uninitialized) {
-      this.status = InitStatus.Initializing;
-      this.setupCaptureAIO();
-    }
-    return this.readyPromise;
+    return this.readyPromise ??= this.setupCaptureAIO();
   }
 
   getPeer() {
@@ -42,14 +25,18 @@ class AioStore {
     };
   }
 
-  async setupCaptureAIO(): Promise<void> {
-    log("开始初始化");
-    const { value: aioStore } = await waitForInstance(".aio.vue-component", "proxy.commonAioStore");
-    this.handleCurAioData(aioStore);
-    this.status = InitStatus.Initialized;
-    this.resolveReady();
+  private async setupCaptureAIO() {
+    // 尚未打开聊天不算初始化失败；聊天区域出现后才开始计时。
+    await waitForElement(".aio");
+    const capture = () => waitForInstance(".aio.vue-component", "proxy.commonAioStore", 5000);
+    const { value } = await capture().catch((error) => {
+      if (!(error instanceof WaitTimeoutError)) throw error;
+      log("聊天组件注册超时，重新扫描已挂载的 Vue 组件");
+      updateComponentList();
+      return capture();
+    });
+    this.handleCurAioData(value);
     log("初始化完成", this.curAioData);
-    return;
   }
 
   handleCurAioData(aioStore: any) {

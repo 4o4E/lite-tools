@@ -18,13 +18,16 @@ const log = createLogger("settings");
 const STICKER_SORT_ITEM_SELECTOR = ".drag-list-item";
 
 async function initSettingView(view: HTMLDivElement) {
-  styleManager.inject("settings");
-  styleManager.inject("GitHubMarkdownMini");
-  await configStore.ready;
-  await toastManager.setup();
-  const config = configStore.value;
-  log("获取到配置数据", config);
   try {
+    await Promise.all([
+      styleManager.inject("global"),
+      styleManager.inject("settings"),
+      styleManager.inject("GitHubMarkdownMini"),
+      configStore.ready,
+    ]);
+    await toastManager.setup();
+    const config = configStore.value;
+    log("获取到配置数据", config);
     const devInfo: HTMLDivElement = document.createElement("div");
     devInfo.className = "wrap";
     devInfo.innerHTML = `<div class="vertical-list-item">
@@ -33,15 +36,6 @@ async function initSettingView(view: HTMLDivElement) {
 <p>构建时间：${__BUILD_DATE__}</p>
 </div>
 `;
-    if (!__DEV__ && __ALPHA__) {
-      devInfo.insertAdjacentHTML(
-        "afterbegin",
-        `<div style="color: red;justify-content: center;" class="vertical-list-item">
-<p><strong>该版本仅供内部测试，请勿外传</strong></p>
-</div>`,
-      );
-    }
-
     const settingsHTML = await (await fetch(resolvePath(join(pluginPath, "dist/renderer", settingsHTMLPath)))).text();
     view.insertAdjacentHTML("beforeend", settingsHTML);
     view.querySelector(".lite-tools-settings")!.insertAdjacentElement("afterbegin", devInfo);

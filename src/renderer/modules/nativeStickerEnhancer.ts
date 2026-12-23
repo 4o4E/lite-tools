@@ -104,7 +104,12 @@ async function loadAnimationMap() {
   finally { mapLoading = false; }
 }
 function initNativeStickerEnhancer() {
-  void styleManager.inject("nativeStickerEnhancer");
+  void styleManager.inject("nativeStickerEnhancer").then(bindNativeStickerEnhancer).catch((error) => {
+    console.error("[轻量工具箱] 表情增强初始化失败", error);
+  });
+}
+
+function bindNativeStickerEnhancer() {
   if (!document.body || observer) return;
   observer = new MutationObserver((records) => {
     for (const record of records) {

@@ -1,5 +1,6 @@
 import type { PrivateChatTarget } from "@/common/privateChat";
 import { waitForElement } from "@/renderer/utils/domWaitFor";
+import { findComponent } from "@/renderer/utils/updateComponentList";
 import { aioStore } from "@/renderer/modules/aioStore";
 import { configStore } from "@/renderer/modules/configStore";
 import { toastManager } from "@/renderer/modules/toastManager";
@@ -9,7 +10,6 @@ type Chat = Omit<PrivateChatTarget, "groupCode" | "memberName"> & { chatType: nu
 interface QQComponent {
   ctx: { handleKeyEscClose?: () => void; tempChatService?: object; contactStore?: object };
   vnode: { el: Node | null };
-  subTree: QQVNode;
   props: { shortcutDisabled?: boolean };
   type: { mounted(): void; unmounted(): void };
   proxy: {
@@ -20,26 +20,6 @@ interface QQComponent {
       addAndJumpRecentContact(chat: Chat): Promise<void>;
     };
   };
-}
-
-interface QQVNode {
-  children?: QQVNode[] | string;
-  component?: QQComponent;
-}
-
-// 标题栏和搜索栏可能早于 LiteLoader 挂载，此时元素上没有 __VUE__，从 QQ 的根节点查找。
-function findComponent(matches: (component: QQComponent) => boolean) {
-  function visit(vnode: QQVNode | undefined): QQComponent | undefined {
-    const component = vnode?.component;
-    if (component) return matches(component) ? component : visit(component.subTree);
-    if (Array.isArray(vnode?.children)) {
-      for (const child of vnode.children) {
-        const found = visit(child);
-        if (found) return found;
-      }
-    }
-  }
-  return visit(document.querySelector("#app")?.__vue_app__?._container._vnode);
 }
 
 function preventSeparateChat(event: MouseEvent) {
@@ -63,7 +43,7 @@ export async function setupMainWindow() {
   window.addEventListener("dblclick", preventSeparateChat, true);
 
   const titleBar = await waitForElement(".window-title-bar--app");
-  const controls = findComponent((c) => typeof c.ctx?.handleKeyEscClose === "function" && c.vnode.el?.parentElement === titleBar);
+  const controls = findComponent<QQComponent>((c) => typeof c.ctx?.handleKeyEscClose === "function" && c.vnode.el?.parentElement === titleBar);
   if (!controls) throw new Error("未找到 QQ 主窗口标题栏控件");
   if (controls.props.shortcutDisabled) return;
 
@@ -85,8 +65,8 @@ export async function openPrivateChat(target: PrivateChatTarget) {
   if (!configStore.value.message.doubleClickAvatarChat) return;
   const request = ++latestRequest;
   try {
-    const search = findComponent((c) => !!c.ctx?.tempChatService && !!c.proxy.recentContactService)?.proxy;
-    const contacts = findComponent((c) => !!c.ctx?.contactStore && !!c.proxy.contactStore?.isBuddy)?.proxy.contactStore;
+    const search = findComponent<QQComponent>((c) => !!c.ctx?.tempChatService && !!c.proxy?.recentContactService)?.proxy;
+    const contacts = findComponent<QQComponent>((c) => !!c.ctx?.contactStore && !!c.proxy?.contactStore?.isBuddy)?.proxy.contactStore;
     const recent = search?.recentContactService;
     if (!recent || !contacts || !search?.tempChatService) throw new Error("QQ 会话服务尚未就绪");
 

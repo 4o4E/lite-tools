@@ -15,21 +15,33 @@ const log = createLogger("renderer");
 log("start");
 
 export async function main() {
-  styleManager.inject("global");
   const hash = await getHash();
+  try {
+    await styleManager.inject("global");
+    await setupPage(hash);
+  } catch (error) {
+    console.error("[轻量工具箱] 页面初始化失败", hash, error);
+    if (hash === "#/main/message" || hash === "#/chat") {
+      await toastManager.setup();
+      toastManager.show("轻量工具箱初始化失败，请检查插件文件并重启 QQ", "error", 5000);
+    }
+  }
+}
+
+async function setupPage(hash: unknown) {
   log("hash Update", hash);
   if (typeof hash === "string" && hash.startsWith("#/main/")) {
-    void setupMainWindow();
+    void setupMainWindow().catch((error) => console.error("[轻量工具箱] 主窗口快捷键初始化失败", error));
     await setupHideMoreGroups();
   }
   switch (hash) {
     case "#/main/message":
       await toastManager.setup();
-      setupMainPage();
+      await setupMainPage();
       break;
     case "#/chat":
       await toastManager.setup();
-      setupChatPage();
+      await setupChatPage();
       break;
     case "#/forward":
       break;

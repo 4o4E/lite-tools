@@ -10,7 +10,7 @@ document.addEventListener("DOMContentLoaded", () => {
     setupRevealMask();
 
     await configStore.ready;
-    styleManager.inject("test-style");
+    await styleManager.inject("test-style").catch((error) => console.error(error));
     setupLocalStickers();
     document
       .querySelector(".func-bar-native")
