@@ -10,12 +10,14 @@ import { setupLocalStickers } from "@/renderer/modules/localStickers";
 import { editorManager } from "@/renderer/modules/editorManager";
 import { setupMenuHighlight } from "@/renderer/modules/menuHighlight";
 import { initNativeStickerEnhancer } from "@/renderer/modules/nativeStickerEnhancer";
+import { setupForwardAssist } from "@/renderer/modules/forwardAssist";
 
 const log = createLogger("chat");
 
 async function setupChatPage() {
   log("await init");
   await configStore.ready;
+  setupForwardAssist();
   log("获取到配置", configStore.value);
   await aioStore.ready;
   log("initialized");

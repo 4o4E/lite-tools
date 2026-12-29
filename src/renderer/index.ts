@@ -2,6 +2,8 @@ import { getHash } from "@/renderer/utils/getHash";
 import { createLogger } from "@/renderer/utils/createLogger";
 import { styleManager } from "@/renderer/modules/styleManager";
 import { toastManager } from "@/renderer/modules/toastManager";
+import { configStore } from "@/renderer/modules/configStore";
+import { setupForwardAssist } from "@/renderer/modules/forwardAssist";
 import { setupMainWindow } from "@/renderer/modules/mainWindow";
 
 // pages
@@ -34,6 +36,11 @@ async function setupPage(hash: unknown) {
     void setupMainWindow().catch((error) => console.error("[轻量工具箱] 主窗口快捷键初始化失败", error));
     await setupHideMoreGroups();
   }
+  if (typeof hash === "string" && hash.startsWith("#/forward/")) {
+    await configStore.ready;
+    setupForwardAssist();
+    return;
+  }
   switch (hash) {
     case "#/main/message":
       await toastManager.setup();
@@ -44,6 +51,8 @@ async function setupPage(hash: unknown) {
       await setupChatPage();
       break;
     case "#/forward":
+      await configStore.ready;
+      setupForwardAssist();
       break;
     case "#/blank":
     case "#/":

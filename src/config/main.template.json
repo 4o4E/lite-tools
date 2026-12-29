@@ -3,6 +3,10 @@
     "console": false,
     "mainConsole": false
   },
+  "forwardAssist": {
+    "enabled": false,
+    "groups": []
+  },
   "contextMenu": {
     "highlight": {
       "enabled": false,

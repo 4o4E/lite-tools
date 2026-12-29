@@ -3,6 +3,9 @@ import type { RecallMsgId } from "@/common/types/preventRecall";
 import type { WallpaperData } from "@/common/types/wallpaper";
 import type { Toast } from "@/common/types/toastManager";
 import type { StickerStore, Sticker } from "@/common/types/localStickers";
+type RecordForwardSource = { requestId: string; msgId: string; peerUid: string; chatType: number };
+let recordForwardSource: RecordForwardSource | undefined;
+
 
 const exposeFunctions = {
   // 配置相关
@@ -16,6 +19,24 @@ const exposeFunctions = {
   showOpenDialog: (options: Electron.OpenDialogOptions): Promise<Electron.OpenDialogReturnValue> =>
     ipcRenderer.invoke("lite_tools.showOpenDialog", options),
   openExternal: (url: string) => ipcRenderer.send("lite_tools.openExternal", url),
+  saveForwardGroup: (group: Config["forwardAssist"]["groups"][number], create: boolean): Promise<Config["forwardAssist"]["groups"]> =>
+    ipcRenderer.invoke("lite_tools.forwardAssist.saveGroup", group, create),
+  deleteForwardGroup: (id: string): Promise<Config["forwardAssist"]["groups"]> =>
+    ipcRenderer.invoke("lite_tools.forwardAssist.deleteGroup", id),
+  armForwardBatch: (id: string, targets: { chatType: number; peerUid: string; guildId: string }[], messageIds: string[], allowSource: boolean) =>
+    ipcRenderer.invoke("lite_tools.forwardBatch.arm", id, targets, messageIds, allowSource),
+  cancelForwardBatch: (id: string) => ipcRenderer.send("lite_tools.forwardBatch.cancel", id),
+  acknowledgeForwardBatch: (id: string) => ipcRenderer.send("lite_tools.forwardBatch.ack", id),
+  getRecordForwardSource: (msgId: string) => {
+    if (!recordForwardSource || recordForwardSource.msgId !== msgId) return undefined;
+    const source = recordForwardSource;
+    return { peerUid: source.peerUid, chatType: source.chatType };
+  },
+  onForwardBatchResult: (callback: (event: unknown) => void) => {
+    const listener = (_: Electron.IpcRendererEvent, event: unknown) => callback(event);
+    ipcRenderer.on("lite_tools.forwardBatch.result", listener);
+    return () => ipcRenderer.removeListener("lite_tools.forwardBatch.result", listener);
+  },
 
   // 本地表情相关
   onStickerStoreUpdated: (callback: (stickerStore: StickerStore) => void) => {
@@ -154,6 +175,21 @@ function setupImageViewerEscape() {
 const preloadScope = globalThis as typeof globalThis & { __liteToolsPreloadBound?: boolean };
 if (!preloadScope.__liteToolsPreloadBound) {
   preloadScope.__liteToolsPreloadBound = true;
+  ipcRenderer.on("record-columns:forward-request", (_event, payload: unknown) => {
+    recordForwardSource = undefined;
+    if (!payload || typeof payload !== "object" || !("record" in payload) || !("root" in payload)) return;
+    if (!("requestId" in payload) || typeof payload.requestId !== "string") return;
+    const { record, root } = payload;
+    if (!record || typeof record !== "object" || !("msgId" in record) || typeof record.msgId !== "string") return;
+    if (!root || typeof root !== "object" || !("peerUid" in root) || typeof root.peerUid !== "string" || !("chatType" in root) || typeof root.chatType !== "number") return;
+    recordForwardSource = { requestId: payload.requestId, msgId: record.msgId, peerUid: root.peerUid, chatType: root.chatType };
+  });
+  ipcRenderer.on("record-columns:forward-cancel", (_event, requestId: string) => {
+    if (recordForwardSource?.requestId === requestId) recordForwardSource = undefined;
+  });
+  ipcRenderer.on("lite_tools.recordForwardDone", (_event, requestId: string) => {
+    if (recordForwardSource?.requestId === requestId) recordForwardSource = undefined;
+  });
   setupImageViewerEscape();
   contextBridge.exposeInMainWorld("lite_tools", exposeFunctions);
 }

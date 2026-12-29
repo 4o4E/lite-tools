@@ -311,7 +311,7 @@ function getMembersAvatar(uids: string[]) {
       payload: [
         {
           uids,
-          clarity: 1,
+          clarity: 0,
         },
       ],
     },
@@ -326,12 +326,12 @@ function getGroupsAvatar(groupCodes: string[]) {
       eventName: "ntApi",
     },
     {
-      cmdName: "nodeIKernelAvatarService/getConfGroupsAvatarPath",
+      cmdName: "nodeIKernelAvatarService/getGroupsAvatarPath",
       cmdType: "invoke",
       payload: [
         {
           groupCodes,
-          clarity: 1,
+          clarity: 0,
         },
       ],
     },

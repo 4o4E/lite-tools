@@ -13,6 +13,7 @@ import { setupLocalStickers } from "@/renderer/modules/localStickers";
 import { editorManager } from "@/renderer/modules/editorManager";
 import { setupMenuHighlight } from "@/renderer/modules/menuHighlight";
 import { initNativeStickerEnhancer } from "@/renderer/modules/nativeStickerEnhancer";
+import { setupForwardAssist } from "@/renderer/modules/forwardAssist";
 import { openPrivateChat } from "@/renderer/modules/mainWindow";
 import { privateChatChannel } from "@/common/privateChat";
 
@@ -21,6 +22,7 @@ const log = createLogger("main");
 async function setupMainPage() {
   log("await init");
   await configStore.ready;
+  setupForwardAssist();
   await aioStore.ready;
   const topSideBarhasChanged = createComparator(configStore.value.sideBar.top);
   setupPreventMultipleSelect("chat-msg-area");

@@ -3,6 +3,12 @@ import configJson from "@/config/main.template.json";
 
 type _BaseConfig = typeof configJson;
 
+type ForwardGroup = {
+  id: string;
+  name: string;
+  groupIds: string[];
+};
+
 type FuncBar = {
   name: string;
   id: string;
@@ -21,7 +27,8 @@ type Wallpaper = {
   opacity: number;
 };
 
-type ExtendedConfig = Omit<BaseConfig, "chatFuncBar" | "topFuncBar" | "localStickers"> & {
+type ExtendedConfig = Omit<BaseConfig, "chatFuncBar" | "topFuncBar" | "localStickers" | "forwardAssist"> & {
+  forwardAssist: { enabled: boolean; groups: ForwardGroup[] };
   topFuncBar: FuncBar[];
   chatFuncBar: FuncBar[];
   localStickers: Omit<BaseConfig["localStickers"], "sort"> & {

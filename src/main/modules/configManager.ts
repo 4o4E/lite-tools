@@ -35,12 +35,35 @@ class ConfigManager {
     ipcMain.handle("lite_tools.getConfig", () => {
       return this.config;
     });
-    ipcMain.on("lite_tools.updateConfig", (_, data, source) => {
+    ipcMain.on("lite_tools.updateConfig", (_, data: Config, source) => {
       try {
-        this.updateConfig(data, source === "user" ? "user" : "automatic");
+        const next = data.forwardAssist && this.isInitialized
+          ? { ...data, forwardAssist: { ...data.forwardAssist, groups: this.config.forwardAssist.groups } }
+          : data;
+        this.updateConfig(next, source === "user" ? "user" : "automatic");
       } catch (error) {
         this.reportFileError("配置保存失败", error);
       }
+    });
+    ipcMain.handle("lite_tools.forwardAssist.saveGroup", (_, group: Config["forwardAssist"]["groups"][number], create: boolean) => {
+      if (!this.isInitialized) throw new Error("配置尚未初始化");
+      if (typeof create !== "boolean" || !group || typeof group.id !== "string" || !group.id || typeof group.name !== "string" || !group.name.trim() || !Array.isArray(group.groupIds) || !group.groupIds.every((id) => typeof id === "string" && id.length > 0)) throw new Error("分组信息无效");
+      if (new Set(group.groupIds).size !== group.groupIds.length) throw new Error("分组包含重复群聊");
+      const groups = this.config.forwardAssist.groups;
+      const index = groups.findIndex((item) => item.id === group.id);
+      if (create ? index !== -1 : index === -1) throw new Error(create ? "分组已存在" : "分组已被删除");
+      const next = [...groups];
+      if (create) next.push(group); else next[index] = group;
+      this.updateConfig({ ...this.config, forwardAssist: { ...this.config.forwardAssist, groups: next } }, "user");
+      return this.config.forwardAssist.groups;
+    });
+    ipcMain.handle("lite_tools.forwardAssist.deleteGroup", (_, id: string) => {
+      if (!this.isInitialized) throw new Error("配置尚未初始化");
+      const groups = this.config.forwardAssist.groups;
+      if (typeof id !== "string" || !groups.some((group) => group.id === id)) throw new Error("分组已被删除");
+      const next = groups.filter((group) => group.id !== id);
+      this.updateConfig({ ...this.config, forwardAssist: { ...this.config.forwardAssist, groups: next } }, "user");
+      return this.config.forwardAssist.groups;
     });
   }
 

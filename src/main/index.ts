@@ -12,6 +12,7 @@ import { setupDevWindow } from "@/main/modules/devWindow";
 import { proxyManager } from "@/main/modules/proxyManager";
 import { setupNativeFavoriteStickerCache } from "@/main/modules/nativeFavoriteStickerCache";
 import { installPreloadDedupe } from "@/main/modules/preloadDedupe";
+import { setupForwardBatch } from "@/main/modules/forwardBatch";
 import type { BrowserWindow } from "electron";
 
 const log = createLogger("lt_main");
@@ -32,6 +33,7 @@ function setupMain(uid: string) {
     setupMessageRecordInterceptor();
     setupSendMessageInterceptor();
     setupIpcMain();
+    setupForwardBatch();
     setupSideBar();
     setupIpcInterceptor();
     setupDevWindow();

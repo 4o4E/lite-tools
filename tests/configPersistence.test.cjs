@@ -38,6 +38,8 @@ async function fixture(t) {
     const faults = { denyBackup: false, denyRead: "" };
     const dialogs = [];
     const broadcasts = [];
+    const ipcEvents = new Map();
+    const ipcHandlers = new Map();
     const io = new Proxy(fs, {
       get(target, key) {
         if (key === "copyFileSync") return (...args) => {
@@ -59,14 +61,14 @@ async function fixture(t) {
         if (name === "config-test-paths") return { CONFIG_DIR: configDir, DATA_DIR: path.join(directory, "data") };
         if (name === "config-test-broadcast") return { globalBroadcast: (...args) => broadcasts.push(args) };
         if (name === "electron") return {
-          ipcMain: { on() {}, handle() {} },
+          ipcMain: { on: (name, handler) => ipcEvents.set(name, handler), handle: (name, handler) => ipcHandlers.set(name, handler) },
           dialog: { showMessageBox: (options) => { dialogs.push(options); return Promise.resolve(); } },
         };
         return require(name);
       },
     };
     vm.runInNewContext(code, context);
-    return { ...context.module.exports, faults, dialogs, broadcasts, configDir };
+    return { ...context.module.exports, faults, dialogs, broadcasts, configDir, ipcEvents, ipcHandlers };
   };
   return { directory, load, ...load() };
 }
@@ -278,4 +280,22 @@ test("automatic recent-sticker updates back up history and do not commit after a
   assert.throws(() => f.recentStickersManager.updateRecentStickers({ path: "second.png", label: "second" }), /Backup denied/);
   assert.equal(fs.readFileSync(file, "utf8"), original);
   assert.equal(f.recentStickersManager.getRecentStickers().stickers[0].path, "first.png");
+});
+
+test("分组连续修改不会被其他窗口的旧配置覆盖", async (t) => {
+  const f = await fixture(t);
+  f.configManager.setup("u_test");
+  const stale = JSON.parse(JSON.stringify(f.configManager.value));
+  const save = f.ipcHandlers.get("lite_tools.forwardAssist.saveGroup");
+  const remove = f.ipcHandlers.get("lite_tools.forwardAssist.deleteGroup");
+  const update = f.ipcEvents.get("lite_tools.updateConfig");
+  save({}, { id: "a", name: "项目", groupIds: ["100", "200"] }, true);
+  save({}, { id: "b", name: "通知", groupIds: ["200"] }, true);
+  update({}, stale, "user");
+  assert.deepEqual(JSON.parse(JSON.stringify(f.configManager.value.forwardAssist.groups)).map((group) => group.id), ["a", "b"]);
+  remove({}, "a");
+  update({}, stale, "user");
+  save({}, { id: "b", name: "通知更新", groupIds: ["200", "300"] }, false);
+  const persisted = JSON.parse(fs.readFileSync(accountFile(f.configDir), "utf8"));
+  assert.deepEqual(persisted.forwardAssist.groups, [{ id: "b", name: "通知更新", groupIds: ["200", "300"] }]);
 });
